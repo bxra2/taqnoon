@@ -40,7 +40,7 @@
     </header>
     {#if desc}
         <b>الوصف: </b>
-        <p class="desc">{@html marked.parse(desc)}</p>
+        <div class="desc" dir="auto">{@html marked.parse(desc)}</div>
     {/if}
 
     {#if term.german || term.french}

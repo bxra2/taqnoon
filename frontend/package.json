@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "node build",
-    "prepare": "svelte-kit sync || echo ''"
+    "prepare": "svelte-kit sync || echo ''",
+    "test:variants": "node scripts/parseArabicVariants.test.mts"
   },
   "devDependencies": {
     "@sveltejs/adapter-auto": "^7.0.0",

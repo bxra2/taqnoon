@@ -228,7 +228,6 @@ header {
     font-size: 0.95rem;
     color: var(--ink);
     margin-top: 0.6rem;
-    direction: rtl;
     word-spacing: 0.2em;
 }
 

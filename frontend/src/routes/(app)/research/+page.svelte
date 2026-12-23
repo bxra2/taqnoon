@@ -6,6 +6,7 @@
   } from '$lib/stores/localizationWorker'
   import Loading from '$lib/components/Loading.svelte'
   import { removeDiacritics } from '$src/lib/utils/removeDiacritics.js'
+  import { splitArabicVariants } from '$lib/utils/parseArabicVariants'
   import { isRTL } from '$src/lib/utils/changeDirection.js'
   import { goto } from '$app/navigation'
   import { page } from '$app/state'
@@ -85,16 +86,7 @@
     const publishers: Record<string, number> = {}
 
     exactMatches.forEach((match) => {
-      const rawAr = removeDiacritics(match.arabic || '').trim()
-      if (!rawAr) return
-
-      // Split by delimiters: ; ؛ , ، /
-      const cleaned = rawAr.replace(/[0-9]/g, '')
-      
-      const synonyms = cleaned
-        .split(/::|\|\.| او |[;؛,،/|]+/)
-        .map((s) => s.trim())
-        .filter(Boolean)
+      const synonyms = splitArabicVariants(match.arabic || '')
 
       synonyms.forEach((ar) => {
         translationCounts[ar] = (translationCounts[ar] || 0) + 1
@@ -456,7 +448,7 @@
     </div>
   {:else if isLoadingStats}
     <Loading message="جاري تحليل البيانات..." />
-  {:else if query && (finalStats.translations?.length ?? 0) === 0}
+  {:else if query && (finalStats?.translations?.length ?? 0) === 0}
     <p class="text-center text-gray-500 py-12">لا توجد بيانات لهذا المصطلح.</p>
   {/if}
 </div>
