@@ -22,7 +22,16 @@ func main() {
 	if err := db.Migrate(); err != nil {
 		log.Fatal("migration failed:", err)
 	}
-	if err := ingest.Run(db.Conn, "db/data/glossaries"); err != nil {
+	// Ingestion runs in development by default; production (APP_ENV=production)
+	// boots straight from the shipped data.db without the glossary JSON files.
+	// SKIP_INGEST=1/0 overrides the default in either environment.
+	skipIngest := os.Getenv("APP_ENV") == "production"
+	if v, ok := os.LookupEnv("SKIP_INGEST"); ok {
+		skipIngest = v == "1"
+	}
+	if skipIngest {
+		log.Println("skipping glossary ingestion")
+	} else if err := ingest.Run(db.Conn, "db/data/glossaries"); err != nil {
 		log.Fatal("ingestion failed:", err)
 	}
 	defer db.Close()

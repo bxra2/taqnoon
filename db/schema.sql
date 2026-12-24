@@ -41,10 +41,12 @@ CREATE TABLE IF NOT EXISTS term (
     german_norm TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_term_english ON term(english);
-CREATE INDEX IF NOT EXISTS idx_term_arabic ON term(arabic);
-CREATE INDEX IF NOT EXISTS idx_term_french ON term(french);
-CREATE INDEX IF NOT EXISTS idx_term_german ON term(german);
+-- Search filters/sorts only on the _norm columns; indexes on the raw
+-- display columns were unused dead weight (~60 MB) and are dropped.
+DROP INDEX IF EXISTS idx_term_english;
+DROP INDEX IF EXISTS idx_term_arabic;
+DROP INDEX IF EXISTS idx_term_french;
+DROP INDEX IF EXISTS idx_term_german;
 CREATE INDEX IF NOT EXISTS idx_term_english_norm ON term(english_norm);
 CREATE INDEX IF NOT EXISTS idx_term_arabic_norm ON term(arabic_norm);
 CREATE INDEX IF NOT EXISTS idx_term_glossary_id ON term(glossary_id);
