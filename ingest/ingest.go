@@ -173,7 +173,7 @@ func ingestFile(db *sql.DB, absPath, relPath string) (int, error) {
 
 	for _, e := range gf.Entries {
 		desc := e.description()
-		if _, err := stmt.Exec(glID, e.English, e.Arabic, e.French, e.German, e.TURL, desc, nullIfSame(normText(desc), desc),
+		if _, err := stmt.Exec(glID, nullIfEmpty(e.English), nullIfEmpty(e.Arabic), nullIfEmpty(e.French), nullIfEmpty(e.German), nullIfEmpty(e.TURL), nullIfEmpty(desc), nullIfSame(normText(desc), desc),
 			nullIfSame(normLatin(e.English), e.English), nullIfSame(normArabic(e.Arabic), e.Arabic), nullIfSame(normLatin(e.French), e.French), nullIfSame(normLatin(e.German), e.German)); err != nil {
 			return 0, fmt.Errorf("insert term: %w", err)
 		}

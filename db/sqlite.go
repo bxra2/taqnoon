@@ -44,7 +44,10 @@ func Migrate() error {
 	if err := migrateGlossaryMeta(); err != nil {
 		return err
 	}
-	return migrateNormDedup()
+	if err := migrateNormDedup(); err != nil {
+		return err
+	}
+	return migrateEmptyToNull()
 }
 
 // migrateDescriptionNorm is an additive migration that ensures the term table
@@ -180,6 +183,20 @@ func migrateNormDedup() error {
 	} {
 		if _, err := Conn.Exec(`UPDATE term SET ` + col.norm + ` = NULL WHERE ` + col.norm + ` = ` + col.raw); err != nil {
 			return fmt.Errorf("dedup %s: %w", col.norm, err)
+		}
+	}
+	return nil
+}
+
+// migrateEmptyToNull replaces empty-string raw values with NULL, which needs
+// no record header byte; read paths COALESCE these columns back to ''. Only
+// raw columns are converted: a '' norm with a non-empty raw value is
+// meaningful (normalization stripped everything) and must stay ''.
+// Idempotent: after the first run the UPDATEs match no rows.
+func migrateEmptyToNull() error {
+	for _, col := range []string{"english", "arabic", "french", "german", "term_url", "description"} {
+		if _, err := Conn.Exec(`UPDATE term SET ` + col + ` = NULL WHERE ` + col + ` = ''`); err != nil {
+			return fmt.Errorf("empty-to-null %s: %w", col, err)
 		}
 	}
 	return nil

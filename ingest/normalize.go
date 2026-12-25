@@ -28,3 +28,12 @@ func nullIfSame(norm, raw string) interface{} {
 	}
 	return norm
 }
+
+// nullIfEmpty stores NULL instead of '' — NULL needs no record header byte
+// and every read path already COALESCEs these columns back to ''.
+func nullIfEmpty(s string) interface{} {
+	if s == "" {
+		return nil
+	}
+	return s
+}
