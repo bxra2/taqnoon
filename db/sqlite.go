@@ -41,21 +41,26 @@ func Migrate() error {
 	if err := migrateDescriptionNorm(); err != nil {
 		return err
 	}
-	return migrateGlossaryMeta()
+	if err := migrateGlossaryMeta(); err != nil {
+		return err
+	}
+	return migrateNormDedup()
 }
 
 // migrateDescriptionNorm is an additive migration that ensures the term table
-// has a description_norm column and backfills it for any existing rows. It is
-// idempotent: on subsequent runs no column is added and no NULL rows remain.
+// has a description_norm column. It only backfills when the column was just
+// added: NULL is a meaningful state (identical to description, see
+// migrateNormDedup) and must not be re-filled on subsequent boots.
 func migrateDescriptionNorm() error {
 	has, err := columnExists("term", "description_norm")
 	if err != nil {
 		return err
 	}
-	if !has {
-		if _, err := Conn.Exec(`ALTER TABLE term ADD COLUMN description_norm TEXT`); err != nil {
-			return fmt.Errorf("add description_norm column: %w", err)
-		}
+	if has {
+		return nil
+	}
+	if _, err := Conn.Exec(`ALTER TABLE term ADD COLUMN description_norm TEXT`); err != nil {
+		return fmt.Errorf("add description_norm column: %w", err)
 	}
 
 	tx, err := Conn.Begin()
@@ -95,7 +100,11 @@ func migrateDescriptionNorm() error {
 	defer stmt.Close()
 
 	for _, r := range pending {
-		if _, err := stmt.Exec(normalize.Text(r.desc), r.id); err != nil {
+		var v interface{}
+		if norm := normalize.Text(r.desc); norm != r.desc {
+			v = norm
+		}
+		if _, err := stmt.Exec(v, r.id); err != nil {
 			return fmt.Errorf("backfill description_norm for term %d: %w", r.id, err)
 		}
 	}
@@ -153,6 +162,24 @@ func migrateGlossaryMeta() error {
 			WHERE id = ?`,
 			m.ImageURL, m.BookURL, m.WikidataURL, r.id); err != nil {
 			return fmt.Errorf("backfill glossary %d: %w", r.id, err)
+		}
+	}
+	return nil
+}
+
+// migrateNormDedup nulls out normalized values that exactly equal their raw
+// column so the text is stored only once; read paths use COALESCE(x_norm, x).
+// Idempotent: after the first run the UPDATEs match no rows.
+func migrateNormDedup() error {
+	for _, col := range []struct{ norm, raw string }{
+		{"description_norm", "description"},
+		{"english_norm", "english"},
+		{"arabic_norm", "arabic"},
+		{"french_norm", "french"},
+		{"german_norm", "german"},
+	} {
+		if _, err := Conn.Exec(`UPDATE term SET ` + col.norm + ` = NULL WHERE ` + col.norm + ` = ` + col.raw); err != nil {
+			return fmt.Errorf("dedup %s: %w", col.norm, err)
 		}
 	}
 	return nil

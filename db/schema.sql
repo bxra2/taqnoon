@@ -47,8 +47,14 @@ DROP INDEX IF EXISTS idx_term_english;
 DROP INDEX IF EXISTS idx_term_arabic;
 DROP INDEX IF EXISTS idx_term_french;
 DROP INDEX IF EXISTS idx_term_german;
-CREATE INDEX IF NOT EXISTS idx_term_english_norm ON term(english_norm);
-CREATE INDEX IF NOT EXISTS idx_term_arabic_norm ON term(arabic_norm);
+-- Normalized columns store NULL when identical to the raw column (see
+-- migrateNormDedup); read paths use COALESCE(x_norm, x), so the indexes
+-- must be expression indexes on the same COALESCE. New names so the
+-- IF NOT EXISTS guard never silently keeps an old column index.
+DROP INDEX IF EXISTS idx_term_english_norm;
+DROP INDEX IF EXISTS idx_term_arabic_norm;
+CREATE INDEX IF NOT EXISTS idx_term_english_co ON term(COALESCE(english_norm, english));
+CREATE INDEX IF NOT EXISTS idx_term_arabic_co ON term(COALESCE(arabic_norm, arabic));
 CREATE INDEX IF NOT EXISTS idx_term_glossary_id ON term(glossary_id);
 CREATE INDEX IF NOT EXISTS idx_glossary_publisher_id ON glossary(publisher_id);
 CREATE INDEX IF NOT EXISTS idx_glossary_domain_id ON glossary(domain_id);

@@ -33,8 +33,8 @@ func GetSuggestions(c fiber.Ctx) error {
 	rows, err := db.Conn.Query(`
 		SELECT id, COALESCE(english,''), COALESCE(arabic,'')
 		FROM term
-		WHERE (arabic_norm <> '' AND arabic_norm NOT LIKE '% %')
-		   OR (english_norm <> '' AND english_norm NOT LIKE '% %')
+		WHERE (COALESCE(arabic_norm, arabic) <> '' AND COALESCE(arabic_norm, arabic) NOT LIKE '% %')
+		   OR (COALESCE(english_norm, english) <> '' AND COALESCE(english_norm, english) NOT LIKE '% %')
 		ORDER BY RANDOM()
 		LIMIT 10`)
 	if err != nil {

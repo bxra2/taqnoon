@@ -14,10 +14,10 @@ func GetStats(c fiber.Ctx) error {
 	var stats models.Stats
 	err := db.Conn.QueryRow(`
 		SELECT COUNT(*),
-		       COUNT(CASE WHEN english_norm <> '' THEN 1 END),
-		       COUNT(CASE WHEN arabic_norm <> '' THEN 1 END),
-		       COUNT(CASE WHEN french_norm <> '' THEN 1 END),
-		       COUNT(CASE WHEN german_norm <> '' THEN 1 END)
+		       COUNT(CASE WHEN COALESCE(english_norm, english) <> '' THEN 1 END),
+		       COUNT(CASE WHEN COALESCE(arabic_norm, arabic) <> '' THEN 1 END),
+		       COUNT(CASE WHEN COALESCE(french_norm, french) <> '' THEN 1 END),
+		       COUNT(CASE WHEN COALESCE(german_norm, german) <> '' THEN 1 END)
 		FROM term`).Scan(&stats.TotalTerms, &stats.English, &stats.Arabic, &stats.French, &stats.German)
 	if err != nil {
 		log.Printf("GetStats term query: %v", err)

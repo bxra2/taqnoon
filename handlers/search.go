@@ -130,13 +130,13 @@ func SearchTerms(c fiber.Ctx) error {
 	var where string
 	var args []interface{}
 	if exact {
-		where = `WHERE t.english_norm = ? OR t.arabic_norm = ?`
+		where = `WHERE COALESCE(t.english_norm, t.english) = ? OR COALESCE(t.arabic_norm, t.arabic) = ?`
 		args = []interface{}{latin, arabic}
 	} else {
-		where = `WHERE t.english_norm LIKE ? ESCAPE '\' OR t.arabic_norm LIKE ? ESCAPE '\'`
+		where = `WHERE COALESCE(t.english_norm, t.english) LIKE ? ESCAPE '\' OR COALESCE(t.arabic_norm, t.arabic) LIKE ? ESCAPE '\'`
 		args = []interface{}{containsEn, containsAr}
 		if desc {
-			where += ` OR t.description_norm LIKE ? ESCAPE '\'`
+			where += ` OR COALESCE(t.description_norm, t.description) LIKE ? ESCAPE '\'`
 			args = append(args, containsDesc)
 		}
 	}
@@ -160,8 +160,8 @@ func SearchTerms(c fiber.Ctx) error {
 		order = `ORDER BY t.id`
 	} else {
 		order = `ORDER BY
-			CASE WHEN t.english_norm = ? OR t.arabic_norm = ? THEN 0 ELSE 1 END,
-			CASE WHEN t.english_norm LIKE ? ESCAPE '\' OR t.arabic_norm LIKE ? ESCAPE '\' THEN 0 ELSE 1 END,
+			CASE WHEN COALESCE(t.english_norm, t.english) = ? OR COALESCE(t.arabic_norm, t.arabic) = ? THEN 0 ELSE 1 END,
+			CASE WHEN COALESCE(t.english_norm, t.english) LIKE ? ESCAPE '\' OR COALESCE(t.arabic_norm, t.arabic) LIKE ? ESCAPE '\' THEN 0 ELSE 1 END,
 			t.id`
 		orderArgs = []interface{}{latin, arabic, prefixEn, prefixAr}
 	}

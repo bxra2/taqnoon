@@ -19,3 +19,12 @@ func normArabic(s string) string {
 func normText(s string) string {
 	return normalize.Text(s)
 }
+
+// nullIfSame returns nil when the normalized value equals the raw value, so
+// the text is stored only once; read paths use COALESCE(x_norm, x).
+func nullIfSame(norm, raw string) interface{} {
+	if norm == raw {
+		return nil
+	}
+	return norm
+}
